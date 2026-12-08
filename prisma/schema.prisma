@@ -190,6 +190,8 @@ model User {
   followedCreators   CreatorFollow[]        @relation("CreatorFollowers")
   followers          CreatorFollow[]        @relation("FollowedCreator")
   workShelves        WorkShelf[]
+  memberProfile      MemberProfile?
+  readingProgress    ReadingProgress[]
   workViews          WorkView[]
   workReviews        WorkReview[]
   reviewReplies      WorkReviewReply[]
@@ -398,6 +400,7 @@ model CreatorWork {
   moderationRequests CreatorModerationRequest[]
   dailyMetrics       WorkMetricDaily[]
   shelves            WorkShelf[]
+  readingProgress    ReadingProgress[]
   viewEvents         WorkView[]
   reviews            WorkReview[]
   comments           WorkComment[]
@@ -508,6 +511,38 @@ model WorkShelf {
 
   @@unique([userId, workId])
   @@index([workId])
+}
+
+// Member-editable account settings shown in the web account center.
+model MemberProfile {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone             String?
+  nameChangesLeft   Int       @default(3)
+  passwordChangedAt DateTime?
+  notifyUpdates     Boolean   @default(true)
+  notifyReplies     Boolean   @default(true)
+  notifyLikes       Boolean   @default(true)
+  notifyPromotions  Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+// Last episode a member opened per work; drives "อ่านต่อ ตอน N" on the shelf.
+model ReadingProgress {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workId        String
+  work          CreatorWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  episodeId     String?
+  episodeNumber Int
+  updatedAt     DateTime    @updatedAt
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, workId])
+  @@index([userId, updatedAt])
 }
 
 model WorkView {

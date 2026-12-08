@@ -15,7 +15,7 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
       select: {
         id: true, rating: true, body: true, status: true, createdAt: true, updatedAt: true,
-        work: { select: { id: true, title: true } },
+        work: { select: { id: true, title: true, type: true, coverObjectKey: true } },
         replies: {
           where: { status: 'published' }, orderBy: { createdAt: 'asc' },
           select: { id: true, body: true, createdAt: true, user: { select: { id: true, name: true, userType: true } } },
@@ -28,7 +28,7 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
       select: {
         id: true, body: true, status: true, createdAt: true, updatedAt: true,
-        work: { select: { id: true, title: true } },
+        work: { select: { id: true, title: true, type: true, coverObjectKey: true } },
         replies: {
           where: { status: 'published' }, orderBy: { createdAt: 'asc' },
           select: { id: true, body: true, createdAt: true, user: { select: { id: true, name: true, userType: true } } },
@@ -74,7 +74,7 @@ export async function GET() {
         status: reviewStatus(item.status, exp?.status), rawStatus: item.status,
         replyCount: item.replies.length, likes: item._count.reactions, replies: presentReplies(item.replies),
         exp: exp ? { amount: exp.amount, status: exp.status, reason: exp.reason } : null,
-        createdAt: item.createdAt, updatedAt: item.updatedAt, work: item.work,
+        createdAt: item.createdAt, updatedAt: item.updatedAt, work: { id: item.work.id, title: item.work.title, type: item.work.type, hasCover: Boolean(item.work.coverObjectKey) },
       }
     }),
     ...comments.map((item) => {
@@ -84,7 +84,7 @@ export async function GET() {
         status: commentStatus(item.status, exp?.status), rawStatus: item.status,
         replyCount: item.replies.length, likes: 0, replies: presentReplies(item.replies),
         exp: exp ? { amount: exp.amount, status: exp.status, reason: exp.reason } : null,
-        createdAt: item.createdAt, updatedAt: item.updatedAt, work: item.work,
+        createdAt: item.createdAt, updatedAt: item.updatedAt, work: { id: item.work.id, title: item.work.title, type: item.work.type, hasCover: Boolean(item.work.coverObjectKey) },
       }
     }),
   ].sort((a, b) => +b.createdAt - +a.createdAt)

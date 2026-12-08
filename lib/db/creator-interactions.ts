@@ -380,7 +380,7 @@ function bangkokDay(now = new Date()) {
 
 type TicketClient = Pick<ReturnType<typeof getPrisma>, 'ticketLedger'>
 
-async function ensureDailyTicketGrant(userId: string, client: TicketClient, now = new Date()) {
+export async function ensureDailyTicketGrant(userId: string, client: TicketClient, now = new Date()) {
   const day = bangkokDay(now)
   const existingCredits = await client.ticketLedger.aggregate({
     where: { userId, type: 'free', amount: { gt: 0 }, status: 'completed', createdAt: { gte: day.start, lt: day.end } },
@@ -402,7 +402,7 @@ async function ensureDailyTicketGrant(userId: string, client: TicketClient, now 
   return day
 }
 
-async function ticketState(userId: string, client: TicketClient, now = new Date()) {
+export async function ticketState(userId: string, client: TicketClient, now = new Date()) {
   const day = bangkokDay(now)
   const [daily, dailySpent, monthly] = await Promise.all([
     client.ticketLedger.aggregate({
