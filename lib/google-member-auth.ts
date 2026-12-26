@@ -8,7 +8,10 @@ import type { VerifiedSocialIdentity } from '@/lib/social-member-auth-resolver'
 
 export { SocialMemberAuthError as GoogleMemberAuthError }
 
-const google = new OAuth2Client()
+// The standalone Next.js server fails in the default node-fetch HTTPS adapter.
+const google = new OAuth2Client({
+  transporterOptions: { fetchImplementation: (url, options) => fetch(url, options) },
+})
 
 function googleVerificationFailureReason(error: unknown) {
   // Library errors can contain the token. Only emit fixed reason codes.
