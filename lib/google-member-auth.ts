@@ -23,8 +23,26 @@ function googleVerificationFailureReason(error: unknown) {
   return 'verification_failed'
 }
 
-function rejectGoogleToken(reason: string): never {
-  console.warn('[member-auth] Google ID token rejected', { reason })
+function certificateFailureDetails(error: unknown) {
+  if (!(error instanceof Error)) return {}
+
+  const failure = error as Error & {
+    code?: unknown
+    response?: { status?: unknown }
+    cause?: { code?: unknown; errors?: { code?: unknown }[] }
+  }
+  const status = failure.response?.status
+  const knownCodes = /^(?:EAI_AGAIN|ENOTFOUND|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|ENETDOWN|EPROTO|ERR_TLS_CERT_ALTNAME_INVALID|CERT_HAS_EXPIRED|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_GET_ISSUER_CERT_LOCALLY|UNABLE_TO_VERIFY_LEAF_SIGNATURE)$/
+  const nested = Array.isArray(failure.cause?.errors) ? failure.cause.errors : []
+  const codes = [failure.code, failure.cause?.code, ...nested.map(item => item?.code)]
+  return {
+    status: typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599 ? status : undefined,
+    codes: [...new Set(codes.filter(code => typeof code === 'string' && knownCodes.test(code)))],
+  }
+}
+
+function rejectGoogleToken(reason: string, details = {}): never {
+  console.warn('[member-auth] Google ID token rejected', { reason, ...details })
   throw new SocialMemberAuthError(401, 'ข้อมูลยืนยันตัวตนจาก Google ไม่ถูกต้อง', 'invalid-google-token')
 }
 
@@ -35,7 +53,8 @@ export async function verifyGoogleIdToken(idToken: string): Promise<VerifiedSoci
   try {
     ticket = await google.verifyIdToken({ idToken, audience })
   } catch (error) {
-    rejectGoogleToken(googleVerificationFailureReason(error))
+    const reason = googleVerificationFailureReason(error)
+    rejectGoogleToken(reason, reason === 'certificates_unavailable' ? certificateFailureDetails(error) : undefined)
   }
 
   const claims = ticket.getPayload()
