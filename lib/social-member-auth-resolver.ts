@@ -3,6 +3,7 @@ import type { MemberAuthProvider, UserStatus, UserType } from '@/lib/generated/p
 export type SocialAuthProvider = Extract<MemberAuthProvider, 'google' | 'facebook' | 'apple'>
 
 export interface VerifiedSocialIdentity {
+  requiresEmailProof?: boolean
   providerUid: string
   email: string
   name: string
@@ -175,10 +176,10 @@ export async function resolveSocialMember(
   const emailOwner = await repository.findByEmail(identity.email)
   if (emailOwner) {
     assertUsableMember(emailOwner)
-    if (provider === 'facebook') {
+    if (provider === 'facebook' || identity.requiresEmailProof) {
       throw new SocialMemberAuthError(
         409,
-        'อีเมลนี้มีบัญชี ReadLead อยู่แล้ว กรุณาเข้าสู่ระบบด้วยวิธีเดิม แล้วเชื่อม Facebook จากหน้าโปรไฟล์',
+        `อีเมลนี้มีบัญชี ReadLead อยู่แล้ว กรุณาเข้าสู่ระบบด้วยวิธีเดิม แล้วเชื่อม ${label} จากหน้าโปรไฟล์`,
         'existing-account-login-required',
       )
     }

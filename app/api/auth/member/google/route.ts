@@ -5,7 +5,6 @@ import {
   GoogleMemberAuthError,
   verifyGoogleIdToken,
 } from '@/lib/google-member-auth'
-import { FirebaseAdminConfigurationError } from '@/lib/firebase-admin'
 
 function isUniqueConstraintError(error: unknown) {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002'
@@ -20,16 +19,12 @@ export async function POST(request: NextRequest) {
     }
 
     const currentUser = await getMemberSessionUser()
-    const identity = await verifyGoogleIdToken(idToken, Boolean(currentUser))
+    const identity = await verifyGoogleIdToken(idToken)
     const user = await authenticateGoogleMember(identity, currentUser?.id ?? null)
 
     if (!currentUser) await createMemberSession(user.id)
     return NextResponse.json({ ok: true, user: serializeAuthUser(user) })
   } catch (error) {
-    if (error instanceof FirebaseAdminConfigurationError) {
-      console.error('Firebase Admin SDK is not configured', { issue: error.issue })
-      return NextResponse.json({ error: 'ระบบเข้าสู่ระบบด้วย Google ยังไม่พร้อมใช้งาน' }, { status: 503 })
-    }
     if (error instanceof GoogleMemberAuthError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status })
     }
